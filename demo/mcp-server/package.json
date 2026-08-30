@@ -1,0 +1,20 @@
+{
+  "name": "go-agent-mcp-demo-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "JavaScript Streamable HTTP and stdio MCP demo server for go-agent",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "check": "node --check src/business-server.js && node --check src/server.js && node --check src/stdio-server.js",
+    "start:stdio": "node src/stdio-server.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/node": "2.0.0",
+    "@modelcontextprotocol/server": "2.0.0",
+    "zod": "4.4.3"
+  }
+}

@@ -1,0 +1,99 @@
+openapi: 3.0.3
+info:
+  title: Agent Foundation Service
+  version: 0.1.0
+  description: Multi-tenant enterprise Agent Runtime API.
+servers:
+  - url: http://localhost:8080
+paths:
+  /healthz: { get: { responses: { '200': { description: OK } } } }
+  /readyz: { get: { responses: { '200': { description: Ready } } } }
+  /metrics: { get: { responses: { '200': { description: Prometheus metrics } } } }
+  /v1/runs:
+    post:
+      summary: Run an agent synchronously
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: '#/components/schemas/RunRequest' } }
+      responses:
+        '200': { description: Completed run }
+        '202': { description: Waiting for approval }
+  /v1/runs/{run_id}:
+    get: { summary: Get run, parameters: [{ $ref: '#/components/parameters/RunID' }], responses: { '200': { description: Run } } }
+  /v1/runs/{run_id}/cancel:
+    post: { summary: Cancel run, parameters: [{ $ref: '#/components/parameters/RunID' }], responses: { '202': { description: Cancellation requested } } }
+  /v1/runs/{run_id}/events:
+    get: { summary: Read run SSE events, parameters: [{ $ref: '#/components/parameters/RunID' }], responses: { '200': { description: SSE stream } } }
+  /v1/sessions: { post: { summary: Create session } }
+  /v1/sessions/{session_id}: { get: { summary: Get session } }
+  /v1/sessions/{session_id}/reset: { post: { summary: Reset session } }
+  /v1/sessions/{session_id}/messages: { get: { summary: List messages } }
+  /v1/tools/register:
+    post:
+      summary: Register HTTP or MCP tool
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: '#/components/schemas/ToolDefinition' } }
+      responses:
+        '201': { description: Tool registered }
+  /v1/tools: { get: { summary: List tools } }
+  /v1/tools/{tool_id}: { get: { summary: Get tool }, delete: { summary: Delete tool } }
+  /v1/approvals/{approval_id}: { get: { summary: Get approval } }
+  /v1/approvals/{approval_id}/approve: { post: { summary: Approve tool call } }
+  /v1/approvals/{approval_id}/reject: { post: { summary: Reject tool call } }
+components:
+  parameters:
+    RunID: { name: run_id, in: path, required: true, schema: { type: string } }
+  schemas:
+    RunRequest:
+      type: object
+      required: [tenant_id, business_id, agent_id, user_id, input]
+      properties:
+        tenant_id: { type: string }
+        business_id: { type: string }
+        application_id: { type: string }
+        agent_id: { type: string }
+        agent_version: { type: string }
+        session_id: { type: string }
+        user_id: { type: string }
+        input: { type: string }
+        permissions: { type: array, items: { type: string } }
+        prompt: { type: object, additionalProperties: true }
+        context: { type: array, items: { type: object, additionalProperties: true } }
+        run_options: { type: object, additionalProperties: true }
+        metadata: { type: object, additionalProperties: true }
+    MCPToolConfig:
+      type: object
+      properties:
+        transport: { type: string, enum: [streamable_http, sse, stdio], default: streamable_http }
+        tool_name: { type: string, description: Remote tool name on the MCP server; defaults to ToolDefinition.name }
+        headers: { type: object, additionalProperties: { type: string } }
+        command: { type: string, description: Executable used by stdio transport }
+        args: { type: array, items: { type: string } }
+        env: { type: object, additionalProperties: { type: string } }
+        working_dir: { type: string }
+        max_retries: { type: integer, description: Streamable HTTP reconnect attempts; negative disables retries }
+    ToolDefinition:
+      type: object
+      required: [name, version, protocol, enabled]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        version: { type: string }
+        description: { type: string }
+        protocol: { type: string, enum: [http, mcp] }
+        endpoint: { type: string }
+        input_schema: { type: object, additionalProperties: true }
+        output_schema: { type: object, additionalProperties: true }
+        permission: { type: string }
+        risk_level: { type: string, enum: [low, medium, high, critical] }
+        idempotency: { type: string, enum: [read_only, idempotent, non_idempotent] }
+        timeout_ms: { type: integer, minimum: 1 }
+        retry_policy: { type: string }
+        max_output_bytes: { type: integer, minimum: 1 }
+        audit_required: { type: boolean }
+        approval_required: { type: boolean }
+        enabled: { type: boolean }
+        mcp: { $ref: '#/components/schemas/MCPToolConfig' }

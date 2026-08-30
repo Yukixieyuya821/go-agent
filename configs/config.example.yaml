@@ -1,0 +1,24 @@
+server:
+  http_addr: ":8080"
+  gin_mode: release
+runtime:
+  default_max_iterations: 20
+  default_max_duration: 180s
+  default_max_tool_calls: 30
+context:
+  compression_enabled: true
+  compression_threshold: 0.70
+  protect_recent_tokens: 12000
+recovery:
+  max_model_retries: 3
+  max_tool_retries: 2
+  max_continuations: 3
+observability:
+  tracing_enabled: true
+  save_prompt_snapshot: false
+# Secrets are environment variables: MODEL_API_KEY, never commit them.
+
+model:
+  base_url: ""
+  name: mock-model
+  timeout_seconds: 60
